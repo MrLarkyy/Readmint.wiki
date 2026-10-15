@@ -1,0 +1,513 @@
+# SVG renderer
+
+> Generated from [docs/renderer.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/renderer.md) in the repository. Edit it there; changes made on the wiki are overwritten.
+
+`@readmint/renderer` turns a validated [design](Design-format) plus data into one self-contained SVG. The same code
+runs in Node (CLI, Action) and in the browser (editor preview): same design, data and assets give byte-identical SVG.
+
+## API
+
+```ts
+import { frameTimes, renderSvg, RenderLimits } from "@readmint/renderer";
+
+const result = renderSvg(design, {
+  data, // a plain JSON object the expressions read; its own top-level keys are the root names
+  locale: "de", // optional: the locale of the number and date filters; overrides the design `locale`, default that, else "en"
+  assets: { fonts: { inter: bytes }, images: { logo: bytes } }, // bytes for assets whose src is a path
+  limits: { maxOutputBytes: 1_000_000 }, // optional overrides of RenderLimits
+  time: 400, // optional: the static frame at 400 ms of the design's timeline (see Animation)
+  layerBoxes: true, // optional: also return where each drawn layer sits (see Report); the SVG stays the same
+});
+
+type RenderResult =
+  | {
+      ok: true;
+      svg: string;
+      report: RenderReport;
+      warnings: RenderIssue[];
+      layerBoxes?: LayerBox[];
+    }
+  | { ok: false; issues: RenderIssue[] };
+```
+
+- `design` must have passed `parseDesign` / `validateDesign` (`@readmint/format`). The renderer re-checks every value a
+  binding gives against the ranges of the format (`ValueRanges`, shared with the schema), not the structure.
+- The render is pure and synchronous: it reads no file, no clock, no randomness and no host locale. Asset bytes are keyed
+  by asset id; the caller resolves paths (and keeps them inside the design's folder). An asset given in
+  `options.assets` wins over its `src`; a `data:` URI `src` is decoded by the renderer; a path, or an image `src` bound
+  to data (`{{binding}}`, fetched by the CLI with `--fetch-images` and by the Action), without bytes is `missing-asset`.
+- The render stops at the first issue, in document order. Issues and warnings carry a JSON Pointer into the design.
+- `time` must be a number of milliseconds in [0, 86400000] (else `range` at `""`); a design without `animation` ignores
+  it and renders the same bytes at any time.
+
+### Expressions
+
+Bindings, `if`, `repeat` and text placeholders are evaluated by `@readmint/expr` ([expressions.md](Expressions)),
+the one implementation the CLI, the Action and the editor all render with, so the preview equals the output. Its rules
+apply unchanged:
+
+- A bindable property that is exactly one placeholder keeps the value's type; it is then checked against the
+  property's type and the format's range.
+- `if` is false for `false`, `null`, `0`, `""` and `[]`, true for anything else (`evaluateCondition`).
+- `repeat.each` must give an array; `null` (missing data) repeats nothing; more than 10000 items, or `as` / `index`
+  that an expression could not read back or that are equal, fail the render (`expandRepeat`).
+- A text content is written as text: `null` as nothing, numbers as `String(n)`, booleans as `true` / `false` (`toText`,
+  also when the content is a single placeholder); an array or object has no text form and is a `type` issue.
+- Names are looked up in the locals first, then in the own top-level keys of `data`: in a `repeat` the item under `as`
+  (default `item`) and its position under `index` (default `index`); inside a component `props`, the definition's
+  defaults overlaid by the instance's props (a prop given as a binding is evaluated in the instance's scope, then
+  checked against the declared type, an `enum` prop against its `values`, an `array` prop for being an array; a
+  mismatch is a `type` issue at the instance prop). A repeat in the component can iterate an array prop. Defaults and literal list items are used as written, never
+  evaluated.
+
+Each design string is compiled once per render. All evaluations of a render draw from one expr step budget
+(`maxExpressionSteps`, below); once it is spent the render fails with a `binding` issue of expr code `budget`. An
+expression error ends the render with a `binding` issue whose message carries expr's message and code (for example
+`"{{ w / 0 }}": ... (not-finite)`); expr never puts a value read from the data into a message.
+
+## Layers
+
+Drawn in document order, first at the back. Layer `id` and `name` are not emitted.
+
+- **repeat** gives one copy per item of `each` (at most 10000 items per repeat); then, per copy, `visible: false` or a
+  falsy `if` drops it. A dropped layer takes no slot in a stack or grid. The copies of every repeat of a render count
+  toward `maxRepeatCopies` before any is dropped, so nested repeats that `if` empties still stop with `too-large` at
+  the repeat that passes the limit.
+- **Position**: every layer has a box from its `x`/`y` (default 0) of its width and height. A `rect`, `ellipse` and
+  `image` box is its `width` by `height`; a `path` box runs from its origin to the furthest point of its data (control
+  points and a bound around arcs included, never smaller than the drawn path); a `text` box is described below; a
+  `group` box is its `width`/`height` when set, else its content extent (the furthest right and bottom edge of its
+  children, at least 0); a `component` box is the instance `width`/`height`, else the definition's, else the content
+  extent. The box is for layout only: instance sizes do not scale the content.
+- **Group layout**: `absolute` (default) keeps the children's `x`/`y`. `stack` places children one after another along
+  `direction` with `gap`; across, `align` puts each child at the start, centre or end of the group's cross size (its
+  explicit `height` for a row, `width` for a column, else the largest child). `grid` fills `columns` cells per row; the
+  cell width is the group's explicit width split evenly between the columns minus the gaps, else the widest child; each
+  row is as tall as its tallest child. In a stack or grid a child's own `x`/`y` is an offset inside its slot.
+- **rotation** turns a layer around the centre of its box and does not change the layout. **opacity** applies to the
+  layer and everything in it. **clip** on a group clips to the group box.
+- **Path data template**: a `d` with `{{...}}` placeholders is evaluated per copy like a text, then checked as the
+  format checks a literal `d` (not empty, at most 100000 characters, path data characters only; else `range` at `d`).
+  Each copy gets the box and the `draw` length of its own data; a literal `d` is measured once per layer.
+- **style**: a layer's own property wins over the one of its `style`.
+- **Paint**: colours are written as `#rrggbb` plus `fill-opacity` / `stroke-opacity` / `stop-opacity` for alpha (the
+  widest supported form). Gradient coordinates are fractions of the painted element's bounding box (defaults: linear
+  `x1 0 y1 0 x2 1 y2 0`, radial `cx 0.5 cy 0.5 r 0.5`). A shape or text without `fill` uses the SVG default (black);
+  without `stroke` it has none.
+
+## Text
+
+- Metrics come from the font file (TrueType/OpenType tables `head`, `hhea`, `hmtx`, `OS/2`, `cmap`), never from the
+  system, so Node and every browser measure alike.
+- **Every glyph is placed by the renderer**, which shapes text itself (`shapeText` of `@readmint/fonts`, the same
+  TypeScript in Node and browsers, no WebAssembly):
+  - **Clusters and fallback**: the text is split into character clusters (a base with its marks, joiners, variation
+    selectors and other default ignorables; a Devanagari conjunct; the conjoining jamo of a Hangul syllable; letters
+    that compose canonically, such as Kirat Rai vowel signs; an emoji ZWJ sequence). A cluster takes the first of the
+    text's font and its `fallback` fonts that has all of it as normalized for that font (below: a font with `e` and
+    U+0301 has U+00E9, one with only U+AC01 has its conjoining jamo). When none has all of it, its base takes the first
+    font that has the base, and a mark, joiner or variation selector stays in its base's font when that font has it
+    and takes its own fallback otherwise (and then cannot attach to the base).
+  - **Normalization**: before its characters become glyphs, each cluster is normalized against the font's `cmap`, as
+    HarfBuzz does: fully decomposed by the canonical decompositions of Unicode 16.0.0 (a singleton such as U+212B
+    ANGSTROM SIGN or a CJK compatibility ideograph is kept when the font has it), its marks stably sorted by combining
+    class (in HarfBuzz's modified order: Arabic shadda before the vowel marks, Hebrew points in SBL order; a run of
+    more than 32 marks stays as written), then recomposed by Unicode canonical composition (composition exclusions and
+    blocking honoured): when the font has every character of the fully composed cluster (its NFC), that is drawn, so
+    a precomposed character the font has is kept even without the composites on the way to it (U+1EC7 without
+    U+1EB9, U+AC01 without U+AC00); otherwise a pair composes only into a character the font has. So `e` U+0301, U+00E9 and any other canonically equivalent
+    spelling (marks in either order) draw the same glyphs and give the same SVG bytes in a font with either form; the
+    tables are the package's own, never `String.prototype.normalize` or `Intl`. Compatibility forms (NFKC) are not
+    folded.
+  - **Bidi**: each hard line is a paragraph of the Unicode Bidirectional Algorithm (UAX #9, Unicode 16.0.0): its
+    direction comes from its first strong character, explicit embeddings, overrides and isolates and paired brackets
+    are honoured, mirrored characters (brackets) take their mirror glyph in right-to-left runs. After wrapping, each
+    line gets rule L1 (trailing whitespace back to the paragraph level) and its runs are put in visual order (L2).
+  - **Runs**: a line is split into runs of one font, one script (Common and Inherited characters such as spaces,
+    digits and punctuation join the script before them) and one bidi level; each run is shaped once per text.
+  - **Shaping** (OpenType layout as HarfBuzz does it): GSUB lookup types 1-8 and GPOS types 1-9 with their lookup
+    flags (ignore bases, ligatures or marks, mark attachment classes, mark filtering sets, right-to-left cursive), under
+    the font's script tag (`latn`, `arab`, `dev2` then `deva`, `grek`, `cyrl`, `hebr`, ...; else `DFLT`, `dflt` or
+    `latn`) and its default language system. Features on: `ccmp`, `locl`, `rlig`, `liga`, `clig`, `calt`, `rclt`,
+    `kern`, `mark`, `mkmk`, `curs`, `dist`, `abvm`, `blwm` and the direction's `ltra`/`ltrm` or `rtla`/`rtlm`, plus
+    the script's own; `dlig`, stylistic sets and other optional features stay off (no design option names them).
+    Arabic gets its joining forms (`isol`, `fina`, `medi`, `init`, ... from the Unicode joining types, ZWJ and ZWNJ
+    included) before `rlig`, `calt` and `mset`; Devanagari gets syllables (a dotted circle U+25CC before a broken
+    one, when the font has it), reph, pre-base matra and half-form reordering and the Indic features (`nukt` to
+    `cjct` per syllable, then `init`, `pres`, `abvs`, `blws`, `psts`, `haln`). A font without GPOS kerns with its
+    `kern` table (format 0). Marks attach by their anchors (x and y offsets); their advances are zeroed.
+  - **Options**: `kerning: false` on the font asset turns off `kern` only (marks still attach); a `letterSpacing`
+    other than 0 turns off `liga`, `clig` and `calt`, as browsers do.
+  - **Positions**: advances and offsets come in integer font units and are scaled to `fontSize` (default 16); the pen
+    moves left to right over the line in visual order, `letterSpacing` (default 0) is added once after each cluster
+    (a ligature or a letter with its marks counts once). The sums run in one order, so every engine adds the same
+    numbers.
+- The drawer only draws: each written character gets its own `x` (and a `y` list when some glyph of the `<tspan>`
+  sits off the baseline, a mark on its base), one `<tspan>` per line and font run; a character above the BMP gets a
+  `<tspan>` of its own, since drawers count `x` values in UTF-16 units or in code points. A glyph is written as its
+  own character only when that character alone draws exactly it: one character, the glyph its `cmap` gives, no offset,
+  not a mark, left to right, not itself a private-use character. Every other glyph (a ligature, a joining form, a
+  mark, a reordered matra, anything in a right-to-left run) is written as a private-use character (U+E000 upwards,
+  then planes 15 and 16 after 6400 glyphs of one font, numbered per font in the order glyphs are first placed) that
+  the font's subset maps to that glyph. Such a `<text>` carries its own text (in NFC) as `aria-label`, so screen readers and
+  copy read the words, not the private-use characters; a text with right-to-left glyphs carries
+  `direction="ltr" unicode-bidi="bidi-override"`, so the drawer keeps the visual order written. The embedded subsets
+  hold no GSUB, GPOS or `kern`, so neither Chromium nor resvg shapes, kerns, reorders, aligns or substitutes anything;
+  a glyph no lookup changed and that sits on the baseline, left to right, is written as its own character, with the
+  pen positions the renderer computed before shaping existed whenever the font applies nothing but pair kerning to
+  it.
+- **Missing glyphs**: a code point neither the font nor its fallbacks have is not written, so no engine draws it (no
+  browser fallback font, no `.notdef` box); it keeps the advance of the font's `.notdef` glyph, so the layout does not
+  depend on it. The render warns `missing-glyph` once per font asset a text names (also when a `fontWeight` picked
+  another face of its family), naming up to ten such characters. Default ignorables (ZWJ, ZWNJ, bidi controls,
+  variation selectors, ...) take part in shaping and bidi, are never drawn and never count as missing.
+- **Remaining limits of shaping**: only Arabic and Devanagari have shapers of their own; every other script (Hebrew,
+  Thai, Bengali, Tamil, Khmer, Myanmar, the scripts HarfBuzz's USE shaper handles, ...) gets the font's GSUB and GPOS
+  features through the default shaper, without syllable reordering. Only the default language system is used (no
+  design field names a language, so Urdu or Marathi forms are not chosen). Normalization is canonical only (no NFKC),
+  leaves a run of more than 32 marks unsorted and does not reorder Arabic modifier marks (U+0654, U+0655, ...) as
+  HarfBuzz does; a character missing from the font is not replaced by a similar one (HarfBuzz draws a missing thin
+  space as a scaled space). No vertical text, no variable-font axes,
+  no fallback shaping for fonts without layout tables (Arabic presentation forms). Characters of one word in different
+  fonts do not join or attach across the font change.
+- A line break in the content is a hard break. With a `width`, words (split at spaces) fill each line greedily; a word
+  wider than the line breaks between clusters, never inside one (a ligature, a letter with its marks, a conjunct). Word widths include kerning inside the word; kerning across a space
+  is left out of the wrapping decision (it is in the final positions). The space at a soft break is dropped, every
+  other space is kept (`xml:space="preserve"`).
+- The box is the `width` (or the widest line) by `lines x lineHeight x fontSize` (`lineHeight` default 1.2). The
+  first baseline sits half the leading plus the ascender below the box top (the ascender and descender of `hhea`, or of
+  `OS/2` when the font sets USE_TYPO_METRICS), of the font the text names.
+- Characters XML does not allow (see Output) are removed from the filled-in content before it is measured and
+  wrapped, so such a text lays out and renders byte-identical to the same text without them.
+- `align` (`start`, `middle`, `end`) moves each line by the free space of the box before the positions are written:
+  `start` puts a line at the start of its paragraph's direction (the left edge, or the right edge for a right-to-left
+  paragraph), `end` at the other edge, `middle` in the centre; there is no `text-anchor` and no `letter-spacing`
+  attribute.
+- A gradient fill of a text spans the text's layout box (`gradientUnits="userSpaceOnUse"` with a transform onto the
+  box), not the ink of the glyphs, which each drawer measures differently; text drawn as paths uses the same box.
+- Every `<text>` carries `text-rendering="geometricPrecision"`: without it Chromium on Linux rounds hinted glyph
+  advances to whole pixels and draws the text wider than the renderer measured it.
+
+## Fonts
+
+- **Formats**: TrueType (`.ttf`), OpenType with CFF outlines (`.otf`), WOFF and WOFF2 holding either. A collection
+  (TTC, or WOFF2 holding several fonts) and CFF2 outlines fail with `unsupported-font`; a variable TrueType font is
+  read as its default instance (no axes). WOFF and WOFF2 are checked against `maxFontBytes` from their headers before
+  anything is decompressed, and every table must decompress to exactly its declared size (a decompression bomb stops
+  there: `asset-format`); the WOFF2 glyf, loca and hmtx transforms are reversed.
+- **Embedded as a subset**: once every text is laid out, each font that draws text gets one `@font-face` rule whose
+  source is a WOFF data URI (`data:font/woff;base64,...`) of a subset holding exactly the characters drawn with it
+  (plus `.notdef` and the components of composite glyphs), so its size follows the glyphs used, not the file. The
+  subset keeps `head`, `hhea`, `maxp`, `OS/2` (with `fsType`), `hmtx`, a new `cmap` (format 4, plus 12 above the BMP;
+  it also maps the private-use characters shaped glyphs are written as, see Text),
+  `post` 3, the Windows `name` records 0-6, 13, 14, 16 and 17 (copyright and licence travel with the font) and the
+  outlines (TrueType without hinting instructions, or CFF flattened: no subroutines, no hints). Everything else is
+  dropped. Subsets are WOFF (zlib, level 9), not WOFF2: there is no pure-JavaScript Brotli encoder that gives the same
+  bytes in Node and in every browser, and the subset must be byte-identical everywhere. Fonts no text draws with are
+  never embedded; fallback fonts are loaded only when a character needs one.
+- **As paths**: an asset with `drawAs: "paths"`, and every font whose licence forbids embedding, is drawn as path
+  data: one `<path>` per text, every glyph's outline placed where the layout put it, `fill-rule="nonzero"`, the text (in
+  NFC) as its `aria-label`, the same fill, opacity and rotation. Nothing of the font is embedded. When any font a text uses is
+  drawn as paths, the whole text is. The path data is checked against `maxOutputBytes` glyph by glyph while it is built.
+- **Licence**: a font is embedded only when its asset declares `licence.embedding: "allowed"` and its OS/2 `fsType`
+  permits embedding (neither the restricted-licence bit `0x0002` nor the bitmap-only bit `0x0200`; the stricter reading
+  wins). Otherwise its text is drawn as paths and the render warns `font-not-embeddable` once for the asset; this also
+  holds for a restricted font that is only a fallback.
+- **Reserved Font Name**: under the SIL Open Font License a subset is a Modified Version, and a Modified Version may
+  not use a Reserved Font Name (RFN). A font with one is therefore never embedded as a subset: its text is drawn as
+  paths (nothing of the font is embedded) and the render warns `font-reserved-name` once for the asset, also when it
+  is only a fallback. The subset is not renamed instead: it would carry a family name other than the one the SVG asks
+  for, and rasterizers match the name inside the font (see [raster.md](Output-formats)). The first of these that applies
+  decides: the asset's `licence.reservedFontName` (`true` forces paths; `false` embeds, e.g. with written
+  permission from the holder of the name), then its SPDX `licence.name` (`OFL-1.0-RFN` and `OFL-1.1-RFN` have one,
+  `OFL-1.0-no-RFN` and `OFL-1.1-no-RFN` none; compared without ASCII case), then the font's name table: the copyright
+  (name 0) or licence description (name 13) says "with Reserved Font Name" (any ASCII case, also "Names") followed by
+  a name, not by the OFL template's `<Reserved Font Name>` (so the OFL text itself, which only defines the term, is no
+  statement), whatever licence the font or its asset names. The warning points at what decided: `licence/reservedFontName`, `licence/name` or the asset.
+  A restricted font warns only `font-not-embeddable`, and `drawAs: "paths"` draws an RFN font as paths without a
+  warning. Detection reads only the name table (other licence texts, name 7 and the trademark are not read) and
+  decodes at most 131072 characters of names per font, so a crafted table costs nothing; a statement it misses is
+  declared with `licence.reservedFontName: true`.
+- **Fallback**: `fallback` lists up to 8 font asset ids, tried in order for each character the font lacks. It is not
+  transitive (a fallback's own fallbacks are not used), and within each fallback's family the weight and style of the
+  text are matched as for the text's own font. A fallback character gets its own `<tspan>` with the fallback's
+  family, weight and style.
+- **Weight**: a text's `font` names an asset; with a `fontWeight`, the renderer picks among the assets of the same
+  `family` and `style` by CSS font matching (declared `weight`, default 400; equal weights prefer the named asset, then
+  the smallest asset id) and writes that asset's weight. Bold is never synthesized.
+- **Style**: the text is drawn in the style of the asset its `font` names; an `italic` asset gets
+  `font-style="italic"` on the text and `font-style:italic` in its `@font-face` rule, so a regular and an italic asset
+  of one family each draw with their own face.
+- **Family**: the SVG asks for the asset's `family`. Rasterizers (resvg in raster export, [raster.md](Output-formats), and in the goldens) match fonts by
+  the family name inside the file, so an asset whose `family` differs from it renders, but with the warning
+  `font-family-mismatch`. Family names are written as CSS strings with `\ " ' < > ( ) @` and line breaks escaped;
+  rasterizers compare names literally, so keep such characters out of family names. Two assets with the same family,
+  weight and style both embedded in one SVG compete for the same `@font-face` descriptors; give them distinct families.
+- **Untrusted fonts**: every table offset and count is checked against the bytes; composite glyphs nest at most 8
+  deep with at most 256 components and 65535 points; CFF charstrings call subroutines at most 10 deep, keep at most 48
+  operands and run at most 20000 operations per glyph. The layout tables (GDEF, GSUB, GPOS) are bounded by counts,
+  never by time, so a hostile font fails the same way everywhere: at most 1024 lookups per table and 64 subtables per
+  lookup; feature selection visits each feature once and reads at most 4096 lookup indices; an extension lookup may
+  not point to another extension; a context rule or ligature names at most 64 glyphs; lookups nest at most 8 deep;
+  shaping one text (every word measured and every line laid out, together) spends at most max(16384, 128 x the text's
+  length) operations (a subtable tried, a glyph stepped over, a rule, ligature or lookup entry compared, glyphs
+  moved; the Devanagari probes for reph and below-base forms included, each answered once per font); one shaping call
+  grows its buffer to at most max(4096, 8 x its characters) glyphs; a mark finds its base by searching back only to
+  where the last search stopped (HarfBuzz's last base), and a cluster holds at most 32 code points, so long runs of
+  marks or conjuncts cost linear work; Coverage tables are read once each and together no further than the table's
+  size. The bidi algorithm is
+  linear in the text (embedding depth 125, bracket pairs 63 deep). Outlines, layout tables and subsets are read on
+  first use: a fault found then, or a cap passed, is `asset-format` at the asset's `src`. The outline work of one render, all fonts together
+  (charstring operations, TrueType points; text drawn as paths reads each glyph once, CFF subsets are flattened through
+  the same budget), is at most 4000000; the font whose outlines cross it fails the render with `asset-too-large` at
+  that asset, in the same order on every run. A subset whose outlines pass four times the output budget still left
+  while it is built fails the same way, as does the subset that brings all subsets of the render past four times
+  `maxOutputBytes` uncompressed. The fonts of a render decode to at most `maxTotalFontBytes` together (see Limits): an
+  asset's source is checked against what is left before it decodes, and assets with the same source (the same
+  supplied bytes, or the same data URI) decode it once; the CLI and the Action read a path used by several assets
+  once. A CFF font whose FontMatrix is not 1/unitsPerEm is `unsupported-font`.
+- **`@readmint/fonts`**: `parseSfnt(bytes, { maxBytes? })` reads TTF, OTF, WOFF and WOFF2 into an `SfntFont` (metrics,
+  `glyphFor`, `advanceOf`, `bearingOf`, `kerning` (the GPOS kern lookups applied to the pair by the shaping engine,
+  else the `kern` table), `outline(glyph, budget?)`, `table(tag)`, `container`, `outlines`, and `sfntBytes`: the size
+  of the sfnt it was read from, decoded, which the renderer charges against `maxTotalFontBytes`; and
+  `reservedFontName`: whether its name table states a Reserved Font Name);
+  `shapeText(font, text, { script?, rtl?, kerning?, ligatures?, budget? })` shapes one run into a `ShapedRun` (glyphs, UTF-16
+  cluster starts, advances and x/y offsets in font units, mark flags, in visual order), spending a `ShapingBudget`
+  (its own, or one shared by many calls: `ShapingBudget.forText(length)`); `normalizeForFont(font, text)`: the
+  characters `shapeText` maps through the font's `cmap` (see Text, Normalization); `normalizeNfc(text)`; `resolveLevels(text,
+direction?)`, `lineLevels(paragraph, start, end)` and `visualOrder(levels)` (UAX #9); `clusterStarts`, `scriptOf`,
+  `isDefaultIgnorable`, `isNonSpacingMark` (from the package's own Unicode 16.0.0 tables, never from RegExp property
+  escapes or `Intl`, whose Unicode version differs between Node and browsers); `subsetFont(font, codePoints, {
+budget?, maxBytes? })`, `encodeWoff`, `decodeWoff`, `glyphClosure`, `OutlineBudget`, and the errors `MalformedFont`
+  and `FontRefused` (`unsupported`, `too-large`).
+- **Behaviour changes for existing designs** (no format version step, see
+  [design-format.md](Design-format#versioning)): pair kerning is on by default, so text is placed slightly
+  differently than before (`kerning: false` per font asset turns it off); `font-not-embeddable` is a warning (the text
+  is drawn as paths) where the render used to fail; a text gradient spans the layout box, not the glyph ink. A caller
+  that treated `font-not-embeddable` as a failure must now look at the warnings. Since RM-45, a font with a Reserved
+  Font Name (declared by its asset, or stated in its name table) that was embedded as a subset is drawn as paths with
+  the warning `font-reserved-name`. Since shaping (RM-44), fonts with
+  `liga`, `ccmp` or `mark` draw standard ligatures (fi, fl, ...) and attach combining marks, right-to-left text is
+  reordered, `align` start and end follow the paragraph direction, pair kerning skips marks its lookup ignores, and
+  font-mode text may hold private-use characters with an `aria-label`. Plain text keeps its exact positions only where the font does nothing but pair kerning to it: contextual alternates (`calt`, e.g. a font that changes the colon in 12:30), `ccmp` or `locl` substitutions of plain Latin, contextual kerning (GPOS 7/8), non-Latin text now kerned under its own script tag, and the lost pair kerning across a script change (two runs) all move or change plain text too. Since RM-53, text is
+  normalized before shaping: decomposed text recomposes into the font's precomposed letters (now plain characters, as
+  precomposed text always was), a precomposed letter the font lacks is drawn from its base and mark in the same font
+  instead of a fallback or a missing glyph, marks typed out of canonical order are sorted, a text's `aria-label` is
+  written in NFC, a cluster whose font has its base but not its mark (or not the whole cluster as normalized) moves
+  whole, base included, to the first fallback that has all of it (before, only the mark took the fallback and drew
+  unattached; a fallback in another family can now draw the base letter too), and letters excluded from composition (Devanagari U+0958-U+095F, Hebrew presentation forms such as
+  U+FB2A) are drawn from their base and nukta or point by the font's own features, not from the font's precomposed
+  glyph.
+- **Dependencies**: `fflate` 0.8.3 (MIT; zlib inflate for WOFF input, deflate for the subsets) and `brotli` 1.3.3
+  (MIT, its decoder a port of Google's Apache-2.0 decoder; only `brotli/decompress.js`, for WOFF2 input) with `base64-js`
+  1.5.1 (MIT). Both are pure ECMAScript and run the same in Node and browsers. In the Action bundle they add about
+  140 kB (brotli 122 kB of which 69 kB is its dictionary, fflate 18 kB, base64-js 3 kB); the bundle takes brotli's
+  compressed browser dictionary instead of its 756 kB Node one. brotli ships no licence file; the Action's licence
+  banner takes its MIT and Apache-2.0 texts from `packages/action/scripts/licences/brotli.txt`. The shaping engine
+  and its Unicode tables (generated from the Unicode Character Database 16.0.0 by
+  `packages/fonts/scripts/generateUnicodeTables.ts`, under the Unicode License V3 kept in the generated file and in
+  `packages/fonts/LICENSE-UNICODE`) need no dependency; they add about 77 kB minified (31 kB gzip, 15 kB of it the
+  tables, the canonical decompositions and combining classes included) to `@readmint/fonts`.
+
+## Images
+
+- Accepted by magic bytes: PNG (APNG), JPEG, GIF, WebP. SVG and anything else is `asset-format`; a `data:` URI whose
+  type differs from the sniffed one is `asset-format`. The bytes are re-encoded as a data URI of the sniffed type.
+- Checked before anything is decoded: size, then dimensions from the header, then animation frames (GIF image
+  descriptors, APNG `acTL`, WebP `ANMF`). `sniffImage(bytes, maxFrames)`, exported, is that check (format, size, frames, EXIF
+  and its orientation from the header alone); raster export sizes its image decoding budget with it.
+- A JPEG not every output draws is `asset-format`: Chromium (libjpeg) draws nothing for the markers it rejects, and
+  resvg (jpeg-decoder) draws nothing for RST0-7, TEM, DNL, DAC and a segment shorter than its two length bytes, so the
+  asset is refused with the marker named instead of an empty box in one output or both. Up to the image data (SOS),
+  before or after the frame header, the markers read on are DHT, DQT, DRI, APP0-15 and COM (skipped by their length, at
+  least 2). Refused, the message naming the marker: RSTn, TEM, DNL, DAC, a segment length below 2, a second SOI, EOI before the image data, a second
+  frame header, and any other code (`02`-`BF`, `DE`, `DF`, `F0`-`FD`). Only SOF0, SOF1 and SOF2 (baseline, extended
+  and progressive Huffman) with 8-bit samples are accepted: SOF5-7, `C8` and SOF13-15 libjpeg does not draw, and the rest is
+  refused because the outputs differ, as probed with genuine files (Chromium 156, resvg-wasm 2.6.2, fixtures in
+  `packages/renderer/test/assets/jpeg`): Chromium draws them all except 16-bit DCT samples (0x0), resvg draws
+  arithmetic coding (SOF9-11), DCT samples above 8 bits and 12- and 16-bit lossless grey empty, and traps on a 12-bit
+  lossless RGB file. 8-bit lossless (SOF3) is drawn differently: grey
+  is black in Chromium and YCbCr gets other colours; only a file coded as RGB matches, and it is refused with its type.
+  A frame header whose length is not 8 plus 3 per component, or which has no component, is refused too.
+- EXIF orientation (tag `0x0112` in IFD0 of a JPEG APP1 `Exif` segment, a PNG `eXIf` chunk before or after the image
+  data, or a WebP `EXIF` chunk) is applied by the renderer, never by the decoder: browsers honour the tag and resvg
+  does not, so leaving it to them would draw the preview and the raster output differently. The inlined copy has every
+  Orientation entry rewritten to SHORT 1 in place (same length, so no offset moves; a PNG `eXIf` chunk gets its CRC
+  recomputed); the asset's own bytes are never changed. The `<image>` then sits at `x="0" y="0"` with the layer's width
+  and height (swapped for orientations 5-8) and `transform="matrix(...)"` maps that box onto the layer's, so `fit`
+  works on the upright picture; a layer `rotation` comes first in the `transform` list and turns the result around the
+  layer's centre. Orientation 1 (or none) draws exactly as before.
+- Which EXIF counts follows what Chromium reads: a JPEG APP1 segment is EXIF by its first five bytes `Exif\0` (the
+  sixth may be anything). Before the frame header the segments must follow each other exactly (stray bytes, `FF 00`
+  included, are `asset-format`); past it markers are read as libjpeg's `next_marker` reads them: bytes up to a 0xFF
+  are skipped, then 0xFF fill bytes, `FF 00` is a stuffed zero and the scan goes on. A PNG or WebP block may start with the same six-byte
+  prefix. The first EXIF block holding an Orientation entry
+  decides, its first entry of type SHORT with count 1; a value outside 1-8, another type or count, an entry only in
+  IFD1, or a block whose TIFF header or IFD0 lies outside it counts as 1 and is never an error.
+- `fit`: `contain` (default) = `preserveAspectRatio="xMidYMid meet"`, `cover` = `xMidYMid slice`, `fill` = `none`.
+  `alt` becomes `aria-label`.
+- An image drawn once is an `<image>` holding its data URI. Image data drawn more than once (a `repeat`, several
+  layers, or several assets with the same bytes) is written once: an `<image id="d<hash>-i<hash>">` at its own pixel size in
+  `<defs>`, one `<symbol id="d<hash>-s<hash>">` per `fit` that shows it (its `viewBox` and `preserveAspectRatio` do what the
+  inline image does, its viewport clips like `cover`), and per layer a `<use>` with the layer's `x y width height`,
+  opacity and rotation. A `<use>` with an `alt` gets `role="img"` beside its `aria-label`, so it keeps the accessible
+  name an `<image>` has. Animation classes and transform groups apply to the `<use>` as to an `<image>`. An image
+  with EXIF data (JPEG APP1 `Exif`, PNG `eXIf`, WebP `EXIF`) is never shared and stays an inline `<image>` at every
+  use, each carrying its own orientation transform.
+- An animated GIF, APNG or WebP is inlined as is; browsers play it, rasterizers draw the first frame. The Node golden
+  rasterizer (resvg-js 2.6.2) cannot decode WebP, so WebP has unit tests but no golden image. Raster export draws WebP
+  all the same: it swaps each WebP for a PNG of the same pixels (the first frame of an animation) in its own copy of the
+  SVG ([raster.md](Output-formats#webp-images)); the SVG output never changes.
+
+## Animation
+
+A design with an `animation` timeline ([design-format.md](Design-format#animation)) renders two ways from one list of
+keyframes per track, so the browser and the frames cannot drift:
+
+- **The animated SVG** (no `time`): CSS animation for browsers (GitHub shows SVG through `<img>`, where CSS animation
+  plays and scripts never run). Every static attribute is the frame at time 0, so a viewer that ignores the CSS
+  (resvg, an editor thumbnail, a reader asking for reduced motion) shows the first frame.
+- **A frame** (`time: t`): the same elements with the attributes sampled at `t`, no class and no animation CSS: a
+  static SVG for raster export ([raster.md](Output-formats)) and the golden frames. A looping timeline draws `t mod duration`, one that does
+  not loop draws `min(t, duration)` (it holds its end).
+
+Each track is mapped onto the timeline: it holds its first value until it starts (`delay + stagger x index`), runs its
+keyframes over its `duration`, and holds its last value to the end of the timeline; a track running past the end is cut
+there (the warning `animation-cut`, once per track), the segment before the cut keeping its easing over the shorter
+span. Keyframe positions are percentages of the timeline rounded to 3
+decimals; keyframes landing on the same rounded position keep their order one step (0.001 %) apart. Values are rounded
+as written (numbers to 3 decimals, colour channels to integers), and the frames sample these rounded keyframes with the
+same curves CSS uses: `easing` from a keyframe to the next is written as that keyframe's `animation-timing-function`,
+and the frames solve the cubic-bezier with a fixed number of bisection steps using `+ - * /` only. Opacity, colours and
+paint opacities are clamped like CSS clamps them when an easing overshoots; transforms and the dash offset are not.
+
+Output:
+
+- Every animation of the render is known before anything is drawn, so the rules get a document prefix `r<hash>`:
+  `r` and 7 base-36 digits of the 32-bit FNV-1a hash of the rule text. `<style>` holds `@keyframes r<hash>k0, k1, ...`
+  (one per distinct track; tracks of one element with the same positions and easings share one) and classes
+  `.r<hash>a0, a1, ...` (`animation: <keyframes> <duration>ms linear infinite`, or `linear both` when the timeline
+  plays once), deduplicated by their text, so identical copies of a repeat share their rules. The root `<svg>` carries
+  `class="r<hash>"`. An SVG inlined into a web page shares the page's style: the prefix keeps two different
+  Readmint SVGs apart, while the same design still gives the same bytes. Only numbers, `#rrggbb` colours and fixed
+  words are written there; nothing from the design or the data. One rule
+  `@media (prefers-reduced-motion:reduce){.r<hash> [class]{animation:none!important}}` stops this document's
+  animations, and nothing of the host page, for readers who ask for less motion. No SMIL, no script. A frame and a
+  design without animation have no root class.
+- `opacity`, `fill` and `stroke` are animated on the element itself (`fill` with `fill-opacity` when a keyframe colour
+  has alpha). `draw` sets `stroke-dasharray="D D"` and animates `stroke-dashoffset` from `D` (nothing drawn) to 0 (all
+  drawn), `D` being the length of the longest subpath times 1.01 plus 1, rounded up to 3 decimals. Engines start the
+  dash pattern again at every subpath (each `M`, and the segment after a `Z`), so every subpath draws from its own start
+  at the pace of the longest one, and shorter subpaths are complete earlier. The length is computed (lines exactly,
+  curves as 32 chords each, `+ - * /` and `Math.sqrt` only), because resvg ignores `pathLength`. Paths with arcs cannot
+  `draw` (their length needs trigonometry); an arc a template `d` gives under a `draw` track is `range` at the track.
+- `x`, `y`, `rotation` and `scale` each get a `<g>` of their own around the element, outermost first in that order,
+  whose CSS animates only that group's `transform` (the element keeps its own `transform` for its static `rotation`).
+  With a rotation or scale the groups sit in `<g transform="translate(cx cy)">` and the element is drawn moved by
+  `-cx -cy`, so both turn around the centre of the laid-out box. Layout never sees the animation.
+- resvg-js ignores `@keyframes`, `animation` and `@media`, which is why the static attributes carry frame 0.
+
+`frameTimes(animation, frameRate)` gives the frame times of a timeline (`report.animation` or the design's
+`animation`) at 1..60 frames per second: `i * 1000 / frameRate` below the duration, plus the duration itself when the
+timeline does not loop (a looping timeline's end equals time 0). A duration outside 1..60000 or a rate outside 1..60
+throws a `RangeError`.
+
+## Output
+
+`<svg xmlns width height viewBox role="img">` (an animated SVG adds `class="r<hash>"`, the prefix of its animation
+names), then `<title>` / `<desc>` from the design's `title` / `description`, then
+`<defs>` (the style with fonts and animation rules, then gradients, clip paths, shared images and their symbols), then
+the canvas background and the layers.
+
+- Every definition is written once however often it is used: identical gradients (fills, strokes, text fills, the
+  canvas background), clip paths of one size and image data drawn more than once each share one element. Its id is a
+  letter (`g` gradient, `c` clip path, `i` image, `s` image symbol) and a 7-character base-36 FNV-1a hash of its
+  markup, whatever the order of use; two different definitions of one document whose hashes clash get `-1`, `-2`, ...
+  in order of use. Every id is prefixed `d<hash>-`, the same hash function over the document before the prefix
+  is written in, so two different Readmint SVGs inlined into one page get different ids (`d<hash>-g<hash>`), barring a
+  32-bit hash clash. Two byte-identical documents share their ids, and the renderer cannot change that (the same input
+  gives the same bytes): an embedder must not hide a copy with `display:none`, because in Chromium the visible copy's
+  gradient and clip-path `url(#...)` references then resolve to the hidden copy's definitions and break. Hide a copy
+  with `visibility`, off-screen placement or `opacity: 0`, or rewrite the ids per copy.
+
+- No `<script>`, no event attributes, no `foreignObject`, no external reference: every `href` is a `data:image/...`
+  URI or a `#fragment` of the same document, every `url()` a `#fragment` or (in the style) a `data:font/woff` URI;
+  every fragment names an id the document defines. Every string from the design or the data is XML-escaped, after
+  removing the code points XML 1.0 does not allow: the C0 controls except tab, line feed and carriage return, lone
+  surrogates, U+FFFE and U+FFFF (GitHub free texts such as a bio may hold them).
+- Path data whitespace SVG does not know (vertical tab, form feed, no-break space, line separator, ...) is written as
+  a space; the path keeps its meaning and its box.
+- Numbers are rounded to 3 decimals (`-0` printed as `0`), computed only with exactly specified arithmetic (no
+  trigonometry: rotation is a `rotate()` transform for the drawer), so Node and browsers print the same digits.
+
+## Limits
+
+`RenderLimits` (override per call with `limits`):
+
+| limit                   | default  | why                                                                                                                                       | issue                |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `maxOutputBytes`        | 5242880  | GitHub's camo proxy refuses larger images                                                                                                 | `too-large`          |
+| `maxImageBytes`         | 4194304  | one image, decoded size, checked before decoding                                                                                          | `asset-too-large`    |
+| `maxFontBytes`          | 4194304  | one font, decoded size, checked before decoding                                                                                           | `asset-too-large`    |
+| `maxTotalFontBytes`     | 16777216 | every font of the render together, decoded size (WOFF/WOFF2 as declared, before inflating); one source used by several assets counts once | `asset-too-large`    |
+| `maxImageSide`          | 8192     | pixels per side; keeps the raster path within memory                                                                                      | `asset-too-large`    |
+| `maxAnimationFrames`    | 1000     | frames of an animated image                                                                                                               | `asset-too-large`    |
+| `maxTextLength`         | 10000    | characters of a text after its placeholders are filled                                                                                    | `too-large`          |
+| `maxExpressionSteps`    | 5000000  | expression work of the whole render (under a second of the costliest string filters), including copies an `if` drops                      | `binding` (`budget`) |
+| `maxRepeatCopies`       | 100000   | copies made by every `repeat` of the render together, including copies an `if` or `visible: false` drops                                  | `too-large`          |
+| `maxAnimationKeyframes` | 100000   | keyframes of every animation track of the render together, every repeat copy counted, in a frame too                                      | `too-large`          |
+
+The output size is counted while the SVG is written (a shared definition once, when its first use writes it), and
+every layer reserves the least markup of its kind before it is built (a path also its data, a template `d` once
+evaluated, a text its filled-in content, before either is measured), so a huge or nested `repeat` stops early instead of building everything. Font
+subsets are written once every text is laid out and count like any markup; text drawn as paths checks its path data
+against the budget glyph by glyph while it is built.
+Animation CSS counts toward `maxOutputBytes` like any markup, and every animated transform reserves its group (a
+`draw` its dash attributes) before the layer is built. Opacity and colour tracks write nothing of their own and the CSS
+is written only once every track is built, so `maxAnimationKeyframes` bounds that work: each track charges its
+keyframes before any is resolved. Fixed limits: 10000 items per `repeat` (expr, `binding` at
+`repeat/each`) and 64 levels of nested component instances (`too-large`). Shaping is bounded twice by counts (see Fonts, untrusted fonts):
+each text by its own budget, max(16384, 128 x its length) operations, which fails as `asset-format` at the font; and
+the whole render by 4000000 shaping operations, every text together (an internal bound like the outline work, not a
+`RenderLimits` field), which fails as `asset-too-large` at the content of the text that crossed it, naming its font.
+A text laid out once is shaped once, however many copies draw it.
+
+## Issues
+
+| code                   | meaning                                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binding`              | an expression failed to compile or evaluate, the step budget ran out, a repeat `each` is not a list or has more than 10000 items, or its `as`/`index` names are unreadable or equal (the message names expr's error code)                                 |
+| `type`                 | a value of the wrong kind (also a prop of the wrong type, a list or object written into text)                                                                                                                                                             |
+| `range`                | a number outside the format's range, a keyframe offset below the one before it, a `time` outside [0, 86400000], a template `d` that gives empty, over-long (100000) or non-path data (at `d`), an arc a template `d` gives under `draw` (at the track)    |
+| `missing-asset`        | an asset path or an image `src` bound to data (`{{binding}}`) without supplied bytes, or a reference to no asset                                                                                                                                          |
+| `asset-format`         | not an accepted image or a malformed font (also one found broken when its glyphs, layout tables or subset are read, one whose layout tables pass a shaping cap, or a table that decompresses past its declared size); a data URI type that does not match |
+| `asset-too-large`      | over a byte, side or frame limit; a font past its outline budget or whose subset could not fit the output budget; a text that brings the render past its shaping bound (at the text)                                                                      |
+| `unsupported-font`     | a font collection (TTC, or WOFF2 with several fonts), CFF2 outlines or a CFF FontMatrix other than 1/unitsPerEm                                                                                                                                           |
+| `font-not-embeddable`  | warning: the licence or the fsType forbids embedding; the font's text is drawn as paths (once per asset)                                                                                                                                                  |
+| `font-reserved-name`   | warning: the font has a Reserved Font Name (declared, or stated in its name table), so no subset may be embedded; its text is drawn as paths (once per asset, at what decided)                                                                            |
+| `too-large`            | the SVG passes `maxOutputBytes`, a text passes `maxTextLength`, the repeats pass `maxRepeatCopies` (at the `repeat` that crossed it), the tracks pass `maxAnimationKeyframes` (at the track that crossed it), components nest deeper than 64 levels       |
+| `font-family-mismatch` | warning: the asset family differs from the family inside the font                                                                                                                                                                                         |
+| `missing-glyph`        | warning: characters neither the font nor its fallbacks have; they are not drawn and keep the `.notdef` advance (once per font asset, up to ten named)                                                                                                     |
+| `animation-cut`        | warning: a track runs past the end of the timeline and is cut there (once per track, however many copies)                                                                                                                                                 |
+
+## Report
+
+A successful render reports `bytes` (UTF-8 size of the SVG), `limit` (the `maxOutputBytes` used) and, in first-use
+order, `fonts` and `images`: the bytes each asset adds to the SVG. A font is `{ asset, bytes, glyphs, drawnAs }`,
+listed when it draws at least one glyph: `bytes` is the data URI of its subset plus the path data of text drawn with
+it as paths, `glyphs` the distinct glyphs it draws, `drawnAs` `font` when a subset is embedded, else `paths`; the
+subset's size grows with distinct glyphs, not with repeats. An image is `{ asset, bytes }`. The data of an image counts
+once however often it is drawn (an image with EXIF data, inline at every use, once per use), and 0 for an asset whose
+bytes an earlier asset already wrote, so the image bytes add up to what the SVG holds. A design with a timeline also reports `animation: { duration, loop }`, what `frameTimes`
+takes.
+
+With the option `layerBoxes: true` a successful render also returns `layerBoxes`, one per drawn node in paint order
+(later boxes are drawn over earlier ones): `{ layer, x, y, width, height, rotation?, groupTurns? }`. `layer` is the JSON
+Pointer of the design layer under `/layers` that drew it: every repeat copy gives its layer's pointer, the layers of a
+component give their instance's. `x`, `y`, `width`, `height` are the node's box at its layout position before any turn
+(its offsets and those of its groups added; animations do not move it), rounded to 3 decimals. On the canvas the box is
+turned by `rotation` (its own degrees, clockwise about its centre), then by each of `groupTurns` (`{ degrees, cx, cy }`,
+the turned groups around it, innermost first, each about a centre in the same unturned coordinates); either is absent
+when nothing turns. The renderer does no trigonometry here, as in the SVG: the reader applies the turns. Layers a
+`visible` or `if` drops have no box. The option never changes the SVG or the report; the editor selects layers in its
+preview with it.
