@@ -2,7 +2,7 @@
 
 > Generated from the golden images of the repository by the wiki generator. Edit the templates there; changes made on the wiki are overwritten.
 
-Every profile and starter template rendered from the sample data, in light and dark, each on the page colour of its theme.
+Every profile, starter and calendar template rendered from the sample data, in light and dark, each on the page colour of its theme.
 
 ## Year Ring
 
@@ -183,3 +183,45 @@ The showcase: name, stats, isometric calendar and streaks.
 **Dark**
 
 ![Profile card, profile-card, dark](gallery/620dae2bbbc1cc71.png)
+
+## Heatmap calendar
+
+Rounded squares coloured by level, like GitHub.
+
+[Design file](https://github.com/MrLarkyy/Readmint/blob/main/packages/components/templates/calendar-heatmap.design.json) · [Examples repository](https://github.com/MrLarkyy/readmint-template-test) · [Components docs](Components-and-templates#contribution-calendar)
+
+**Light**
+
+![Heatmap calendar, calendar-heatmap, light](gallery/315c16f3aa889a7f.png)
+
+**Dark**
+
+![Heatmap calendar, calendar-heatmap, dark](gallery/ee8098851a753224.png)
+
+## Isometric calendar
+
+Isometric pillars whose height follows the count.
+
+[Design file](https://github.com/MrLarkyy/Readmint/blob/main/packages/components/templates/calendar-isometric.design.json) · [Examples repository](https://github.com/MrLarkyy/readmint-template-test) · [Components docs](Components-and-templates#contribution-calendar)
+
+**Light**
+
+![Isometric calendar, calendar-isometric, light](gallery/a165e70922ab1035.png)
+
+**Dark**
+
+![Isometric calendar, calendar-isometric, dark](gallery/1f9e1713b99721cf.png)
+
+## Dots calendar
+
+Dots that grow with the level.
+
+[Design file](https://github.com/MrLarkyy/Readmint/blob/main/packages/components/templates/calendar-dots.design.json) · [Examples repository](https://github.com/MrLarkyy/readmint-template-test) · [Components docs](Components-and-templates#contribution-calendar)
+
+**Light**
+
+![Dots calendar, calendar-dots, light](gallery/e7df63c632f0e3e7.png)
+
+**Dark**
+
+![Dots calendar, calendar-dots, dark](gallery/0f0fa11ffb221d3e.png)

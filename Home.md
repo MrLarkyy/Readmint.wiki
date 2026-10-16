@@ -17,7 +17,7 @@ Ready-to-copy workflows and designs: the [examples repository](https://github.co
 
 ## See it first
 
-- [Gallery](Gallery): the profile and starter templates rendered in light and dark
+- [Gallery](Gallery): the profile, starter and calendar templates rendered in light and dark
 
 ## Start here
 
