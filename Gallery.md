@@ -14,7 +14,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 
 ![Year Ring, header, light](gallery/b9b5fa2779c79e37.png)
 ![Year Ring, year, light](gallery/e6588b1f9201b81d.png)
-![Year Ring, index, light](gallery/3850b2b51140935e.png)
+![Year Ring, index, light](gallery/e5658a73da6d9559.png)
 ![Year Ring, recent, light](gallery/b2fc22e079220cd2.png)
 ![Year Ring, work, light](gallery/fe80a6576f1bfbb8.png)
 ![Year Ring, repo-1, light](gallery/0eb17b3741ea30c3.png)
@@ -29,7 +29,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 
 ![Year Ring, header, dark](gallery/306b24721db600fb.png)
 ![Year Ring, year, dark](gallery/98921d0e299c8ae0.png)
-![Year Ring, index, dark](gallery/d61faabaebbfb423.png)
+![Year Ring, index, dark](gallery/aa9a995df09c1b6b.png)
 ![Year Ring, recent, dark](gallery/65d6c254f9a40df1.png)
 ![Year Ring, work, dark](gallery/8d7a7dfd1308fe0f.png)
 ![Year Ring, repo-1, dark](gallery/80bf5432910df806.png)
@@ -96,7 +96,7 @@ An editor: a status bar, repositories as Kotlin objects, a terminal git log and 
 ![Pinscreen, repo-5, light](gallery/3096acc65efce606.png)
 ![Pinscreen, repo-6, light](gallery/3b2876802724dda7.png)
 ![Pinscreen, log, light](gallery/2f89665fe5dc2381.png)
-![Pinscreen, stack, light](gallery/635c75f7bb43c6ef.png)
+![Pinscreen, stack, light](gallery/e331b4a69cc03fbe.png)
 ![Pinscreen, footer, light](gallery/c911492e83799d2f.png)
 
 **Dark**
@@ -111,7 +111,7 @@ An editor: a status bar, repositories as Kotlin objects, a terminal git log and 
 ![Pinscreen, repo-5, dark](gallery/e8d46b528c655b3d.png)
 ![Pinscreen, repo-6, dark](gallery/99bea5e0a2828536.png)
 ![Pinscreen, log, dark](gallery/0c6b2185e0d6cf07.png)
-![Pinscreen, stack, dark](gallery/03e1bd648048f693.png)
+![Pinscreen, stack, dark](gallery/a7475c50a87fb877.png)
 ![Pinscreen, footer, dark](gallery/5d4a593c29b03c6e.png)
 
 ## Stats card
