@@ -1,4 +1,4 @@
-# Expression language v0
+# Expressions
 
 > Generated from [docs/expressions.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/expressions.md) in the repository. Edit it there; changes made on the wiki are overwritten.
 

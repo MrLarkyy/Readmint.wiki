@@ -5,60 +5,41 @@
 **Design your README. Any font, any data, any style.** Readmint renders README graphics from designs you make
 yourself and keeps them current with a GitHub Action in your own repository.
 
-## Getting started
+Ready-to-copy workflows and designs: the [examples repository](https://github.com/MrLarkyy/readmint-template-test).
 
-1. Write a design (YAML or JSON) in your repository, for example `readmint/designs/card.yaml`. Start from a
-   template ([Components and templates](Components-and-templates)) and shape it with the
-   [Design format](Design-format).
-2. Add this workflow as `.github/workflows/readmint.yml`, with an exact release tag instead of `vX.Y.Z`:
+## Reading route
 
-```yaml
-name: Readmint
+1. **Start here**: from nothing to a rendered design in your README. Begin with [Getting started](Getting-started).
+2. **Guides**: how to do one thing well. Begin with [GitHub Action](GitHub-Action).
+3. **Reference**: the formats and languages, exactly. Begin with [Design format](Design-format).
+4. **Contributors**: working on Readmint itself. Begin with [Golden tests](Golden-tests).
 
-on:
-  schedule:
-    - cron: "17 3 * * *"
-  workflow_dispatch:
+## Start here
 
-permissions:
-  contents: write
+- [Getting started](Getting-started): a design, a workflow, a README snippet, and the examples repository
 
-concurrency:
-  group: readmint
-  cancel-in-progress: false
-
-jobs:
-  render:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: MrLarkyy/Readmint@vX.Y.Z
-        with:
-          designs: |
-            readmint/designs/card.yaml
-            readmint/designs/languages.yaml
-```
-
-3. Run it once with *Run workflow*. It commits the rendered files and prints the `<picture>` snippet in the log
-   group `README snippet`; paste the snippet into your README.
-
-Every input, the permissions the push needs and the errors are in [GitHub Action](GitHub-Action). To try a design
-on your machine first, use the [CLI](CLI).
-
-## Pages
+## Guides
 
 - [GitHub Action](GitHub-Action): inputs, outputs, pushing, errors, releases
-- [Design format](Design-format): layers, assets, animation, JSON Schema, versioning
-- [Expressions](Expressions): placeholders, filters and functions
 - [Components and templates](Components-and-templates): the starter templates and the contribution calendar
-- [GitHub data](GitHub-data): what the GitHub source provides, privacy, errors
-- [Data sources](Data-sources): the data object a design binds to
-- [CLI](CLI): render, validate and preview
-- [Output formats](Output-formats): SVG, PNG, WebP, APNG and GIF
+- [CLI](CLI): render, validate and preview on your machine
+- [Editor](Editor): the visual editor
 - [Fonts and licensing](Fonts-and-licensing): your own fonts and when they are embedded
 - [Asset loading](Asset-loading): which files and images a design may load
-- [Renderer](Renderer): how a design becomes an SVG
-- [Editor](Editor): the visual editor
 - [Troubleshooting](Troubleshooting): common failures and where to look
+
+## Reference
+
+- [Design format](Design-format): layers, assets, animation, JSON Schema, versioning
+- [Expressions](Expressions): placeholders, filters and functions
+- [Data sources](Data-sources): the data object a design binds to
+- [GitHub data](GitHub-data): what the GitHub source provides, privacy, errors
+- [Output formats](Output-formats): SVG, PNG, WebP, APNG and GIF
+- [Renderer](Renderer): how a design becomes an SVG
+
+## Contributors
+
+- [Golden tests](Golden-tests): the golden-image and SVG snapshot suites
+- [Wiki publishing](Wiki-publishing): how these pages are generated and published
 
 Source of these pages: [docs/](https://github.com/MrLarkyy/Readmint/blob/main/docs)

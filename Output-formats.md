@@ -1,4 +1,4 @@
-# Raster export
+# Output formats
 
 > Generated from [docs/raster.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/raster.md) in the repository. Edit it there; changes made on the wiki are overwritten.
 

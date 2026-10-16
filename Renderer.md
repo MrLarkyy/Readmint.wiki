@@ -1,4 +1,4 @@
-# SVG renderer
+# Renderer
 
 > Generated from [docs/renderer.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/renderer.md) in the repository. Edit it there; changes made on the wiki are overwritten.
 

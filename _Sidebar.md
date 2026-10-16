@@ -1,15 +1,29 @@
 **[Home](Home)**
 
+**Start here**
+
+- [Getting started](Getting-started)
+
+**Guides**
+
 - [GitHub Action](GitHub-Action)
-- [Design format](Design-format)
-- [Expressions](Expressions)
 - [Components and templates](Components-and-templates)
-- [GitHub data](GitHub-data)
-- [Data sources](Data-sources)
 - [CLI](CLI)
-- [Output formats](Output-formats)
+- [Editor](Editor)
 - [Fonts and licensing](Fonts-and-licensing)
 - [Asset loading](Asset-loading)
-- [Renderer](Renderer)
-- [Editor](Editor)
 - [Troubleshooting](Troubleshooting)
+
+**Reference**
+
+- [Design format](Design-format)
+- [Expressions](Expressions)
+- [Data sources](Data-sources)
+- [GitHub data](GitHub-data)
+- [Output formats](Output-formats)
+- [Renderer](Renderer)
+
+**Contributors**
+
+- [Golden tests](Golden-tests)
+- [Wiki publishing](Wiki-publishing)

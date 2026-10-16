@@ -1,4 +1,4 @@
-# Design format v0
+# Design format
 
 > Generated from [docs/design-format.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/design-format.md) in the repository. Edit it there; changes made on the wiki are overwritten.
 

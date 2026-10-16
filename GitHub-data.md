@@ -1,4 +1,4 @@
-# GitHub data source
+# GitHub data
 
 > Generated from [docs/data-github.md](https://github.com/MrLarkyy/Readmint/blob/main/docs/data-github.md) in the repository. Edit it there; changes made on the wiki are overwritten.
 
