@@ -9,10 +9,15 @@ Ready-to-copy workflows and designs: the [examples repository](https://github.co
 
 ## Reading route
 
-1. **Start here**: from nothing to a rendered design in your README. Begin with [Getting started](Getting-started).
-2. **Guides**: how to do one thing well. Begin with [GitHub Action](GitHub-Action).
-3. **Reference**: the formats and languages, exactly. Begin with [Design format](Design-format).
-4. **Contributors**: working on Readmint itself. Begin with [Golden tests](Golden-tests).
+1. **See it first**: every template rendered, light and dark, before you install anything. Begin with [Gallery](Gallery).
+2. **Start here**: from nothing to a rendered design in your README. Begin with [Getting started](Getting-started).
+3. **Guides**: how to do one thing well. Begin with [GitHub Action](GitHub-Action).
+4. **Reference**: the formats and languages, exactly. Begin with [Design format](Design-format).
+5. **Contributors**: working on Readmint itself. Begin with [Golden tests](Golden-tests).
+
+## See it first
+
+- [Gallery](Gallery): the profile and starter templates rendered in light and dark
 
 ## Start here
 

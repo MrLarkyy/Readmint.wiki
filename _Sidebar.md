@@ -1,5 +1,9 @@
 **[Home](Home)**
 
+**See it first**
+
+- [Gallery](Gallery)
+
 **Start here**
 
 - [Getting started](Getting-started)
