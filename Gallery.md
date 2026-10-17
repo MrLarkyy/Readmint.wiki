@@ -13,7 +13,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 **Light**
 
 ![Year Ring, header, light](gallery/0bff1e0fcff636b0.png)
-![Year Ring, year, light](gallery/e6588b1f9201b81d.png)
+![Year Ring, year, light](gallery/2cf92dd8b381578c.png)
 ![Year Ring, index, light](gallery/69fa761213b3127e.png)
 ![Year Ring, recent, light](gallery/b2fc22e079220cd2.png)
 ![Year Ring, work, light](gallery/fe80a6576f1bfbb8.png)
@@ -28,7 +28,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 **Dark**
 
 ![Year Ring, header, dark](gallery/e3b886c45a9b0be6.png)
-![Year Ring, year, dark](gallery/98921d0e299c8ae0.png)
+![Year Ring, year, dark](gallery/8df51eee85b1bbe8.png)
 ![Year Ring, index, dark](gallery/6505720182501006.png)
 ![Year Ring, recent, dark](gallery/65d6c254f9a40df1.png)
 ![Year Ring, work, dark](gallery/8d7a7dfd1308fe0f.png)
