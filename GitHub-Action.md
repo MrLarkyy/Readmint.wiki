@@ -297,6 +297,6 @@ in [components](Components-and-templates#the-examples-repository) ("by default")
 `packages/examples/test/buildExamples.test.ts`, add any filter the release introduced to
 `filterIntroducedIn` (`packages/examples/src/assertActionSupportsDesigns.ts`; a design property goes into
 `propertyIntroducedIn` there with the change that adds it to the format), check that every
-`propertyIntroducedIn` version names a tag actually cut (`maxLines`: v0.4.0; correct it if that release got another
+`propertyIntroducedIn` version names a tag actually cut (`maxLines`, `let`, `orbit`: v0.4.0; correct it if that release got another
 number), remove the "need the v0.4.0 tag" passage of [components](Components-and-templates#the-examples-repository) once the
 default reaches it, run `pnpm examples <clone>` and push the clone: the generated example workflows pin that tag.
