@@ -50,7 +50,7 @@ An orange poster: the name full width, a commit ticker, repositories ranked by s
 
 ![Horizon, header, light](gallery/cbe9cd54b442ee7a.png)
 ![Horizon, ticker, light](gallery/498deaf14d2e86a3.png)
-![Horizon, year, light](gallery/1809194955325c9e.png)
+![Horizon, year, light](gallery/0fc970eb242938bc.png)
 ![Horizon, work, light](gallery/4f22aa47c3c28451.png)
 ![Horizon, repo-1, light](gallery/cc73172cc9eba366.png)
 ![Horizon, repo-2, light](gallery/a4df05648af29a06.png)
@@ -95,24 +95,24 @@ An editor: a status bar, repositories as Kotlin objects, a terminal git log and 
 ![Pinscreen, repo-4, light](gallery/5a0829bebb559332.png)
 ![Pinscreen, repo-5, light](gallery/70490710e41a5330.png)
 ![Pinscreen, repo-6, light](gallery/51ed2045c0ab3a4e.png)
-![Pinscreen, log, light](gallery/2f89665fe5dc2381.png)
+![Pinscreen, log, light](gallery/e29a75c56075cb94.png)
 ![Pinscreen, stack, light](gallery/570de016e1070eb1.png)
 ![Pinscreen, footer, light](gallery/f4642387e5760388.png)
 
 **Dark**
 
 ![Pinscreen, header, dark](gallery/26fcec6a25353466.png)
-![Pinscreen, year, dark](gallery/33aaea621ac40fe6.png)
+![Pinscreen, year, dark](gallery/93a6978cda4cc32f.png)
 ![Pinscreen, work, dark](gallery/24ee7d4a21c78ff0.png)
-![Pinscreen, repo-1, dark](gallery/da090a6123c01fdd.png)
-![Pinscreen, repo-2, dark](gallery/92af9f174d6c969c.png)
-![Pinscreen, repo-3, dark](gallery/04ae2529706e95f5.png)
-![Pinscreen, repo-4, dark](gallery/d61268efafedd74d.png)
-![Pinscreen, repo-5, dark](gallery/d6de443a9379cd2a.png)
-![Pinscreen, repo-6, dark](gallery/1eff13b0d6460a66.png)
+![Pinscreen, repo-1, dark](gallery/4124af919bf5c698.png)
+![Pinscreen, repo-2, dark](gallery/4d92c3beff9c95db.png)
+![Pinscreen, repo-3, dark](gallery/9a48031f427cef1a.png)
+![Pinscreen, repo-4, dark](gallery/3091be3662bb4bea.png)
+![Pinscreen, repo-5, dark](gallery/2e6ba09b5f3c72a1.png)
+![Pinscreen, repo-6, dark](gallery/9606a3756c9cac45.png)
 ![Pinscreen, log, dark](gallery/0c6b2185e0d6cf07.png)
-![Pinscreen, stack, dark](gallery/1281ac2cfcffec0b.png)
-![Pinscreen, footer, dark](gallery/9bb587a865cd52d1.png)
+![Pinscreen, stack, dark](gallery/14155f20289335c1.png)
+![Pinscreen, footer, dark](gallery/19b70e0dcacf0799.png)
 
 ## Stats card
 
