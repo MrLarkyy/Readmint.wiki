@@ -23,7 +23,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 ![Year Ring, repo-4, light](gallery/384c5a02a6094df2.png)
 ![Year Ring, repo-5, light](gallery/fde61722661559fe.png)
 ![Year Ring, repo-6, light](gallery/d68c09884859afd8.png)
-![Year Ring, footer, light](gallery/5822e9d1bc2bf0b1.png)
+![Year Ring, footer, light](gallery/010fedd75c9e3c83.png)
 
 **Dark**
 
@@ -38,7 +38,7 @@ Calm and cobalt: a typed last push, an index table, recent work and repository c
 ![Year Ring, repo-4, dark](gallery/46dc9ef57c8a1410.png)
 ![Year Ring, repo-5, dark](gallery/dde20743d3087093.png)
 ![Year Ring, repo-6, dark](gallery/9584454fd793c4cd.png)
-![Year Ring, footer, dark](gallery/f20fc1498d36b879.png)
+![Year Ring, footer, dark](gallery/fbf612626092a20b.png)
 
 ## Horizon
 
@@ -49,7 +49,7 @@ An orange poster: the name full width, a commit ticker, repositories ranked by s
 **Light**
 
 ![Horizon, header, light](gallery/cbe9cd54b442ee7a.png)
-![Horizon, ticker, light](gallery/2596af4556b9798e.png)
+![Horizon, ticker, light](gallery/498deaf14d2e86a3.png)
 ![Horizon, year, light](gallery/1809194955325c9e.png)
 ![Horizon, work, light](gallery/4f22aa47c3c28451.png)
 ![Horizon, repo-1, light](gallery/cc73172cc9eba366.png)
@@ -60,12 +60,12 @@ An orange poster: the name full width, a commit ticker, repositories ranked by s
 ![Horizon, repo-6, light](gallery/934590a3973213d6.png)
 ![Horizon, stack, light](gallery/e06a28978c618f20.png)
 ![Horizon, worked, light](gallery/dd2382840e301784.png)
-![Horizon, footer, light](gallery/be18a4163d1ec0f2.png)
+![Horizon, footer, light](gallery/6f99049a5369c4cd.png)
 
 **Dark**
 
 ![Horizon, header, dark](gallery/ebdfa144284f134c.png)
-![Horizon, ticker, dark](gallery/99001d3b742c24b0.png)
+![Horizon, ticker, dark](gallery/31a7ce561100f9d6.png)
 ![Horizon, year, dark](gallery/b8c3b879a63482e9.png)
 ![Horizon, work, dark](gallery/bab9212347a9a80c.png)
 ![Horizon, repo-1, dark](gallery/c15656b8e632d2a0.png)
@@ -76,7 +76,7 @@ An orange poster: the name full width, a commit ticker, repositories ranked by s
 ![Horizon, repo-6, dark](gallery/889e3800da0cd1d6.png)
 ![Horizon, stack, dark](gallery/4a1362c891e1fab4.png)
 ![Horizon, worked, dark](gallery/eb747c0fd1975cd9.png)
-![Horizon, footer, dark](gallery/57a49d219cef961e.png)
+![Horizon, footer, dark](gallery/f88d46d0af0b7414.png)
 
 ## Pinscreen
 
@@ -87,32 +87,32 @@ An editor: a status bar, repositories as Kotlin objects, a terminal git log and 
 **Light**
 
 ![Pinscreen, header, light](gallery/55c37f0e19bdd8a8.png)
-![Pinscreen, year, light](gallery/06edb333d583c451.png)
+![Pinscreen, year, light](gallery/2a72da176603aa90.png)
 ![Pinscreen, work, light](gallery/7eff8040c19ba2cd.png)
-![Pinscreen, repo-1, light](gallery/97a835f80e4479b4.png)
-![Pinscreen, repo-2, light](gallery/23f7b7ce00a68eff.png)
-![Pinscreen, repo-3, light](gallery/f1136a9224a4425f.png)
-![Pinscreen, repo-4, light](gallery/d70a10d4b6b468ac.png)
-![Pinscreen, repo-5, light](gallery/3096acc65efce606.png)
-![Pinscreen, repo-6, light](gallery/3b2876802724dda7.png)
+![Pinscreen, repo-1, light](gallery/2cfc9aa51648fc71.png)
+![Pinscreen, repo-2, light](gallery/a99002fb00288910.png)
+![Pinscreen, repo-3, light](gallery/3f6efb270ad8aaef.png)
+![Pinscreen, repo-4, light](gallery/5a0829bebb559332.png)
+![Pinscreen, repo-5, light](gallery/70490710e41a5330.png)
+![Pinscreen, repo-6, light](gallery/51ed2045c0ab3a4e.png)
 ![Pinscreen, log, light](gallery/2f89665fe5dc2381.png)
-![Pinscreen, stack, light](gallery/c815f16e3e844492.png)
-![Pinscreen, footer, light](gallery/e5c1c39721835f58.png)
+![Pinscreen, stack, light](gallery/570de016e1070eb1.png)
+![Pinscreen, footer, light](gallery/f4642387e5760388.png)
 
 **Dark**
 
 ![Pinscreen, header, dark](gallery/26fcec6a25353466.png)
-![Pinscreen, year, dark](gallery/be4442317e06a0c6.png)
+![Pinscreen, year, dark](gallery/33aaea621ac40fe6.png)
 ![Pinscreen, work, dark](gallery/24ee7d4a21c78ff0.png)
-![Pinscreen, repo-1, dark](gallery/710798f28e2ee61e.png)
-![Pinscreen, repo-2, dark](gallery/775a9edeb4078502.png)
-![Pinscreen, repo-3, dark](gallery/fb79825477ec1690.png)
-![Pinscreen, repo-4, dark](gallery/3296a0de7afda307.png)
-![Pinscreen, repo-5, dark](gallery/e8d46b528c655b3d.png)
-![Pinscreen, repo-6, dark](gallery/99bea5e0a2828536.png)
+![Pinscreen, repo-1, dark](gallery/da090a6123c01fdd.png)
+![Pinscreen, repo-2, dark](gallery/92af9f174d6c969c.png)
+![Pinscreen, repo-3, dark](gallery/04ae2529706e95f5.png)
+![Pinscreen, repo-4, dark](gallery/d61268efafedd74d.png)
+![Pinscreen, repo-5, dark](gallery/d6de443a9379cd2a.png)
+![Pinscreen, repo-6, dark](gallery/1eff13b0d6460a66.png)
 ![Pinscreen, log, dark](gallery/0c6b2185e0d6cf07.png)
-![Pinscreen, stack, dark](gallery/3998a1c84e6fd8eb.png)
-![Pinscreen, footer, dark](gallery/d44b060d1e4f1e25.png)
+![Pinscreen, stack, dark](gallery/1281ac2cfcffec0b.png)
+![Pinscreen, footer, dark](gallery/9bb587a865cd52d1.png)
 
 ## Stats card
 
