@@ -4,6 +4,8 @@
 
 Every profile, starter and calendar template rendered from the sample data, in light and dark, each on the page colour of its theme.
 
+Cards over a data source other than GitHub are rendered from their fixture data.
+
 ## Year Ring
 
 Calm and cobalt: a typed last push, an index table, recent work and repository cards with a 52-week line, around a turning 3D ring.
@@ -225,3 +227,31 @@ Dots that grow with the level.
 **Dark**
 
 ![Dots calendar, calendar-dots, dark](gallery/0f0fa11ffb221d3e.png)
+
+## Coding-time card
+
+Coding time over a range with its daily average, languages as bars, editors and operating systems.
+
+[Design file](https://github.com/MrLarkyy/Readmint/blob/main/packages/components/templates/coding-time-card.design.json) · [Components docs](Components-and-templates#coding-time-card)
+
+**Light**
+
+![Coding-time card, coding-time-card, light](gallery/24ccc0db03aab9f2.png)
+
+**Dark**
+
+![Coding-time card, coding-time-card, dark](gallery/1cbf75199b39fff1.png)
+
+## Libraries card
+
+Latest versions of a project's npm packages and Maven artifacts, with weekly downloads and release dates.
+
+[Design file](https://github.com/MrLarkyy/Readmint/blob/main/packages/components/templates/libraries-card.design.json) · [Components docs](Components-and-templates#libraries-card)
+
+**Light**
+
+![Libraries card, libraries-card, light](gallery/6868acbd5b78e79c.png)
+
+**Dark**
+
+![Libraries card, libraries-card, dark](gallery/59de313f6d00bcbf.png)
